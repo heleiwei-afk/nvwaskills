@@ -1,0 +1,145 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 222 47% 11%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 222 47% 11%;
+
+    --primary: 250 84% 54%;
+    --primary-foreground: 0 0% 100%;
+
+    --secondary: 250 40% 96%;
+    --secondary-foreground: 250 60% 30%;
+
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 9% 46%;
+
+    --accent: 280 80% 60%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 72% 51%;
+    --destructive-foreground: 0 0% 100%;
+
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 250 84% 54%;
+
+    --radius: 0.75rem;
+  }
+
+  .dark {
+    --background: 222 47% 7%;
+    --foreground: 210 40% 98%;
+    --card: 222 47% 10%;
+    --card-foreground: 210 40% 98%;
+    --primary: 250 84% 64%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 250 20% 18%;
+    --secondary-foreground: 250 40% 90%;
+    --muted: 220 14% 16%;
+    --muted-foreground: 220 9% 65%;
+    --accent: 280 60% 50%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 0 62% 50%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 13% 22%;
+    --input: 220 13% 22%;
+    --ring: 250 84% 64%;
+  }
+
+  * {
+    @apply border-border;
+  }
+
+  html,
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+      "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  }
+
+  body {
+    @apply text-[15px] md:text-base;
+    overscroll-behavior-y: none;
+  }
+}
+
+@layer utilities {
+  .safe-area-pb {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .gradient-primary {
+    background: linear-gradient(135deg, hsl(250 84% 54%), hsl(280 80% 60%));
+  }
+  .text-gradient {
+    background: linear-gradient(135deg, hsl(250 84% 54%), hsl(280 80% 60%));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--border));
+    border-radius: 3px;
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .text-balance {
+    text-wrap: balance;
+  }
+}
+
+.markdown-body {
+  @apply text-foreground leading-7;
+}
+.markdown-body h1 {
+  @apply text-2xl font-bold mt-6 mb-3;
+}
+.markdown-body h2 {
+  @apply text-xl font-bold mt-5 mb-3;
+}
+.markdown-body h3 {
+  @apply text-lg font-semibold mt-4 mb-2;
+}
+.markdown-body p {
+  @apply my-3;
+}
+.markdown-body ul {
+  @apply list-disc pl-6 my-3 space-y-1;
+}
+.markdown-body ol {
+  @apply list-decimal pl-6 my-3 space-y-1;
+}
+.markdown-body blockquote {
+  @apply border-l-4 border-primary bg-primary/5 px-4 py-2 my-3 italic text-muted-foreground;
+}
+.markdown-body code {
+  @apply bg-muted px-1.5 py-0.5 rounded text-sm;
+}
+.markdown-body pre {
+  @apply bg-muted p-3 rounded-lg my-3 overflow-x-auto;
+}
+.markdown-body pre code {
+  @apply bg-transparent p-0;
+}
+.markdown-body strong {
+  @apply font-bold text-foreground;
+}
+.markdown-body a {
+  @apply text-primary underline underline-offset-2;
+}

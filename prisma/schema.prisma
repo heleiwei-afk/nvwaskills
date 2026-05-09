@@ -1,0 +1,240 @@
+// Prisma schema for 女娲Skills Web平台
+// datasource: MySQL
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+// ============ 用户 ============
+model User {
+  id        String   @id @default(cuid())
+  username  String   @unique
+  nickname  String?
+  avatar    String?  @db.Text
+  bio       String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  experts      Expert[]   @relation("UserExperts")
+  questions    Question[] @relation("UserQuestions")
+  invitations  Invitation[]
+  sessions     ChatSession[]
+}
+
+// ============ 专家分类 (克隆人物时选的) ============
+model ExpertCategory {
+  id          String   @id @default(cuid())
+  name        String   @unique     // 商业/科技/教育/投资/产品/哲学/内容创作/...
+  slug        String   @unique
+  description String?  @db.Text
+  icon        String?                  // emoji 或 lucide icon name
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  experts Expert[]
+}
+
+// ============ 虚拟专家 (克隆的人物) ============
+model Expert {
+  id          String   @id @default(cuid())
+  name        String                   // 人物名: 乔布斯
+  nameEn      String?                  // Steve Jobs
+  slug        String   @unique         // steve-jobs
+  avatar      String?  @db.Text        // 头像URL or emoji
+  tagline     String?  @db.VarChar(500) // 一句话介绍
+  domain      String?  @db.VarChar(500) // 领域: 产品/设计/战略
+
+  // 核心: SKILL内容 (SKILL.md 的 markdown 正文)
+  skillContent  String  @db.LongText
+
+  // 调研/元数据（可选，JSON）
+  mentalModels  Json?        // [{name,description,source}]
+  heuristics    Json?        // [string]
+  expressionDna Json?        // {tone,vocabulary,structure}
+  honestLimits  Json?        // [string]
+
+  // 状态
+  isOfficial   Boolean  @default(false) // 系统内置专家
+  isPublic     Boolean  @default(true)  // 是否公开到广场
+  status       ExpertStatus @default(READY)
+  cloneProgress Json?   // 克隆过程中的阶段状态
+
+  // 统计
+  usageCount   Int      @default(0)  // 被邀请回答次数
+  likeCount    Int      @default(0)
+
+  // 归属
+  creatorId    String?
+  creator      User?    @relation("UserExperts", fields: [creatorId], references: [id], onDelete: SetNull)
+
+  categoryId   String
+  category     ExpertCategory @relation(fields: [categoryId], references: [id])
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  invitations  Invitation[]
+  answers      Answer[]
+  sessions     ChatSession[]
+
+  @@index([categoryId])
+  @@index([creatorId])
+  @@index([status])
+}
+
+enum ExpertStatus {
+  CLONING   // 克隆中
+  READY     // 就绪
+  FAILED    // 克隆失败
+}
+
+// ============ 问题板块 ============
+model Board {
+  id          String   @id @default(cuid())
+  name        String   @unique           // 职业规划 / 创业 / AI / 投资 / 人生困惑
+  slug        String   @unique
+  description String?  @db.Text
+  icon        String?
+  isOfficial  Boolean  @default(false)   // 是否系统预置
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  questions Question[]
+}
+
+// ============ 标签 ============
+model Tag {
+  id        String   @id @default(cuid())
+  name      String   @unique
+  createdAt DateTime @default(now())
+
+  questions QuestionTag[]
+}
+
+// ============ 问题 ============
+model Question {
+  id          String   @id @default(cuid())
+  title       String   @db.VarChar(500)
+  content     String   @db.LongText
+  mode        AnswerMode @default(ZHIHU)  // 知乎模式 / 聊天模式
+
+  boardId     String?
+  board       Board?   @relation(fields: [boardId], references: [id], onDelete: SetNull)
+
+  authorId    String?
+  author      User?    @relation("UserQuestions", fields: [authorId], references: [id], onDelete: SetNull)
+
+  // 统计
+  viewCount   Int      @default(0)
+  answerCount Int      @default(0)
+  likeCount   Int      @default(0)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  tags        QuestionTag[]
+  invitations Invitation[]
+  answers     Answer[]
+  sessions    ChatSession[]
+
+  @@index([boardId])
+  @@index([authorId])
+  @@index([createdAt])
+}
+
+enum AnswerMode {
+  ZHIHU     // 知乎模式：一问多答
+  CHAT      // 聊天模式：多轮对话
+}
+
+model QuestionTag {
+  questionId String
+  tagId      String
+  question   Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  tag        Tag      @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([questionId, tagId])
+}
+
+// ============ 邀请记录：问题 <-> 专家 ============
+model Invitation {
+  id         String   @id @default(cuid())
+  questionId String
+  expertId   String
+  inviterId  String?
+  status     InvitationStatus @default(PENDING)
+  createdAt  DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  expert   Expert   @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  inviter  User?    @relation(fields: [inviterId], references: [id], onDelete: SetNull)
+
+  @@unique([questionId, expertId])
+  @@index([expertId])
+}
+
+enum InvitationStatus {
+  PENDING
+  ANSWERED
+  FAILED
+}
+
+// ============ 回答 (知乎模式) ============
+model Answer {
+  id          String   @id @default(cuid())
+  questionId  String
+  expertId    String
+  content     String   @db.LongText
+  likeCount   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  expert   Expert   @relation(fields: [expertId], references: [id], onDelete: Cascade)
+
+  @@index([questionId])
+  @@index([expertId])
+}
+
+// ============ 对话会话 (聊天模式/群聊模式) ============
+model ChatSession {
+  id         String   @id @default(cuid())
+  title      String?  @db.VarChar(500)
+  userId     String?
+  expertId   String                // 主专家 id（群聊时为第一位）
+  expertIds  Json?                 // 群聊时的完整专家顺序 [id, id, ...]
+  questionId String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user     User?     @relation(fields: [userId], references: [id], onDelete: SetNull)
+  expert   Expert    @relation(fields: [expertId], references: [id], onDelete: Cascade)
+  question Question? @relation(fields: [questionId], references: [id], onDelete: SetNull)
+
+  messages ChatMessage[]
+
+  @@index([userId])
+  @@index([expertId])
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  sessionId String
+  role      MessageRole
+  content   String   @db.LongText
+  expertId  String?              // 群聊时该条消息归属的专家
+  createdAt DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+enum MessageRole {
+  USER
+  ASSISTANT
+  SYSTEM
+}

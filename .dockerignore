@@ -1,0 +1,14 @@
+node_modules
+.next
+.git
+.env
+.env.local
+logs
+*.log
+npm-debug.log*
+.DS_Store
+.vscode
+.idea
+README.md
+DEPLOY*.md
+*.zip
